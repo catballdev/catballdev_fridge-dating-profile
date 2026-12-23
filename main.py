@@ -1,26 +1,32 @@
-"""Deterministic runner that writes the fridge dating-profile entry to entry.txt."""
+"""Deterministic emitter for the 'Your Fridge Writes Your Dating Profile' entry.
+
+Reads `line.txt` beside this script and writes it unchanged to `entry.txt`
+inside the configured output directory.
+"""
 
 import os
 from pathlib import Path
 
 
-def resolve_output_dir() -> Path:
-    """Return MAKEFUN_OUTPUT_DIR when non-empty, or default to /output."""
+def _resolve_output_dir() -> Path:
+    """Return MAKEFUN_OUTPUT_DIR when non-empty, otherwise fall back to /output."""
     return Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
 
 
 def main() -> None:
-    """Read line.txt next to this script and copy it verbatim to entry.txt."""
-    # Anchor line.txt next to main.py so callers in any working directory succeed.
-    line_path = Path(__file__).resolve().parent / "line.txt"
+    """Read line.txt next to this script and write it verbatim to entry.txt."""
+    # Anchor line.txt to this script's directory so any caller cwd works.
+    script_dir = Path(__file__).resolve().parent
+    line_bytes = (script_dir / "line.txt").read_bytes()
 
-    output_dir = resolve_output_dir()
+    # Ensure the destination directory exists before writing entry.txt.
+    output_dir = _resolve_output_dir()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    output_path = output_dir / "entry.txt"
-    # Preserve exact UTF-8 bytes and enforce world-readable 0644 permissions.
-    output_path.write_bytes(line_path.read_bytes())
-    os.chmod(output_path, 0o644)
+    # Preserve exact bytes deterministically and ensure world-readable permissions.
+    entry_path = output_dir / "entry.txt"
+    entry_path.write_bytes(line_bytes)
+    entry_path.chmod(0o644)
 
 
 if __name__ == "__main__":
